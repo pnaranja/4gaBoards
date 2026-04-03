@@ -9,6 +9,7 @@ export class AuthPage {
   private readonly page: Page;
 
   readonly registerHeading: Locator;
+  readonly loginHeading: Locator;
   readonly emailInput: Locator;
   readonly passwordInput: Locator;
   readonly policyCheckbox: Locator;
@@ -16,13 +17,24 @@ export class AuthPage {
   readonly dashboardTitle: Locator;
   readonly profileMenuTrigger: Locator;
   readonly logOutButton: Locator;
-  readonly loginHeading: Locator;
   readonly gettingStartedBoardNavButton: Locator;
+
+  readonly emailOrUsernameInput: Locator;
+  readonly loginPasswordInput: Locator;
+  readonly submitLoginButton: Locator;
+  readonly createAccountButton: Locator;
+  readonly backToLoginButton: Locator;
+
+  readonly logo: Locator;
+  readonly termsOfServiceLink: Locator;
+  readonly privacyPolicyLink: Locator;
+  readonly passwordVisibilityToggle: Locator;
 
   constructor(page: Page) {
     this.page = page;
 
     this.registerHeading = page.getByRole('heading', { name: 'Create your account' });
+    this.loginHeading = page.getByRole('heading', { name: 'Log in' });
     this.emailInput = page.locator('input[name="email"]');
     this.passwordInput = page.locator('input[name="password"]');
     this.policyCheckbox = page.getByRole('checkbox');
@@ -30,8 +42,18 @@ export class AuthPage {
     this.dashboardTitle = page.getByText('Dashboard', { exact: true });
     this.profileMenuTrigger = page.getByTitle('Profile and Settings');
     this.logOutButton = page.getByRole('button', { name: 'Log Out' });
-    this.loginHeading = page.getByRole('heading', { name: 'Log in' });
     this.gettingStartedBoardNavButton = page.getByRole('button', { name: GETTING_STARTED_BOARD_NAME });
+
+    this.emailOrUsernameInput = page.locator('input[name="emailOrUsername"]');
+    this.loginPasswordInput = page.locator('input[name="password"]').first();
+    this.submitLoginButton = page.getByRole('button', { name: 'Log in' });
+    this.createAccountButton = page.getByRole('button', { name: 'Create an account' });
+    this.backToLoginButton = page.getByRole('button', { name: 'Back to login page' });
+
+    this.logo = page.getByRole('img', { name: '4ga Boards' });
+    this.termsOfServiceLink = page.getByRole('link', { name: 'Terms of Service' });
+    this.privacyPolicyLink = page.getByRole('link', { name: 'Privacy Policy' });
+    this.passwordVisibilityToggle = page.getByTitle('Toggle password visibility');
   }
 
   async gotoRegister(): Promise<void> {
@@ -39,11 +61,36 @@ export class AuthPage {
     await this.registerHeading.waitFor();
   }
 
-  async registerWithEmailAndPassword(email: string, password: string): Promise<void> {
+  async gotoLogin(): Promise<void> {
+    await this.page.goto('/login');
+    await this.loginHeading.waitFor();
+  }
+
+  async registerWithEmailAndPassword(email: string, password: string, acceptPolicy = true): Promise<void> {
     await this.emailInput.fill(email);
     await this.passwordInput.fill(password);
-    await this.policyCheckbox.check();
+    if (acceptPolicy) {
+      await this.policyCheckbox.check();
+    }
     await this.submitRegisterButton.click();
+  }
+
+  async loginWithEmailOrUsernameAndPassword(identifier: string, password: string): Promise<void> {
+    await this.emailOrUsernameInput.fill(identifier);
+    await this.loginPasswordInput.fill(password);
+    await this.submitLoginButton.click();
+  }
+
+  async openRegistrationFromLogin(): Promise<void> {
+    await this.createAccountButton.click();
+    await this.page.waitForURL(/\/register/);
+    await this.registerHeading.waitFor();
+  }
+
+  async openLoginFromRegister(): Promise<void> {
+    await this.backToLoginButton.click();
+    await this.page.waitForURL(/\/login/);
+    await this.loginHeading.waitFor();
   }
 
   async expectLoggedInShell(): Promise<void> {
@@ -74,5 +121,9 @@ export class AuthPage {
 
   async expectLoginHeadingVisible(): Promise<void> {
     await expect(this.loginHeading).toBeVisible();
+  }
+
+  async expectMessage(text: string | RegExp): Promise<void> {
+    await expect(this.page.getByText(text)).toBeVisible();
   }
 }
